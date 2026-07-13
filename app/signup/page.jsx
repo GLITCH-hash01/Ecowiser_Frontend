@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Building2, Loader2 } from "lucide-react"
+import { Building2, Loader2, Zap } from "lucide-react"
 import { authService } from "@/lib/auth"
+import { IS_DEMO } from "@/lib/demo-data"
 
 export default function SignupPage() {
   const [formData, setFormData] = useState({
@@ -20,6 +21,7 @@ export default function SignupPage() {
     last_name: "",
   })
   const [loading, setLoading] = useState(false)
+  const [demoLoading, setDemoLoading] = useState(false)
   const router = useRouter()
 
   const handleChange = (e) => {
@@ -29,10 +31,30 @@ export default function SignupPage() {
     }))
   }
 
+  const handleDemoLogin = async () => {
+    setDemoLoading(true)
+    await new Promise((r) => setTimeout(r, 600))
+    authService.demoLogin()
+    toast.success("🎉 Demo mode active! Exploring Ecowiser with sample data.", {
+      autoClose: 4000,
+    })
+    router.push("/dashboard")
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
 
+    if (IS_DEMO) {
+      toast.info("🚀 Demo mode – sign-up is disabled. Entering demo instead!", { autoClose: 3000 })
+      setDemoLoading(true)
+      await new Promise((r) => setTimeout(r, 800))
+      authService.demoLogin()
+      toast.success("🎉 Demo mode active! Exploring Ecowiser with sample data.", { autoClose: 4000 })
+      router.push("/dashboard")
+      return
+    }
+
+    setLoading(true)
     try {
       await authService.signup(formData)
       toast.success("Account created successfully! Please sign in.")
@@ -55,7 +77,37 @@ export default function SignupPage() {
           <CardTitle>Create your account</CardTitle>
           <CardDescription>Get started with your environmental data management</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+
+          {/* ── Demo CTA ──────────────────────────────────────────── */}
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-center space-y-2">
+            <p className="text-sm font-semibold text-amber-800">✨ Want to try it first?</p>
+            <p className="text-xs text-amber-700">Skip sign-up and explore with our interactive demo.</p>
+            <Button
+              id="demo-signup-btn"
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={demoLoading}
+              className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+            >
+              {demoLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Zap className="mr-2 h-4 w-4" />
+              )}
+              Enter Demo
+            </Button>
+          </div>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-muted-foreground">or create account</span>
+            </div>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -120,13 +172,13 @@ export default function SignupPage() {
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading || demoLoading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Account
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-sm">
+          <div className="mt-4 text-center text-sm">
             <span className="text-muted-foreground">Already have an account? </span>
             <Link href="/login" className="text-green-600 hover:underline">
               Sign in

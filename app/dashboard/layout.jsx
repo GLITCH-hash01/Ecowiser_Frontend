@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/layout/sidebar"
 import { Header } from "@/components/layout/header"
 import { authService } from "@/lib/auth"
 import api from "@/lib/axios"
+import { IS_DEMO, DEMO_TENANT, DEMO_USER } from "@/lib/demo-data"
 
 export default function DashboardLayout({ children }) {
   const [loading, setLoading] = useState(true)
@@ -16,6 +17,18 @@ export default function DashboardLayout({ children }) {
 
   useEffect(() => {
     const initializeAuth = async () => {
+      if (IS_DEMO) {
+        // In demo mode: seed localStorage if needed and use dummy data directly
+        if (!authService.isAuthenticated()) {
+          authService.demoLogin()
+        }
+        const userData = authService.getUser() || DEMO_USER
+        setUser(userData)
+        setTenantInfo(DEMO_TENANT)
+        setLoading(false)
+        return
+      }
+
       if (!authService.isAuthenticated()) {
         router.push("/login")
         return
@@ -67,6 +80,14 @@ export default function DashboardLayout({ children }) {
     <SidebarProvider>
       <AppSidebar tenantInfo={tenantInfo} />
       <SidebarInset>
+        {IS_DEMO && (
+          <div className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-amber-500 px-4 py-2 text-center text-sm font-medium text-white shadow-sm">
+            <span>🚀</span>
+            <span>
+              <strong>Demo Mode</strong> — You&apos;re exploring Ecowiser with sample data. No real data is saved.
+            </span>
+          </div>
+        )}
         <Header tenantInfo={tenantInfo} />
         <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">{children}</main>
       </SidebarInset>
